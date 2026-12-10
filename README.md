@@ -14,6 +14,8 @@ The artifacts should be build on a machine with an old enough version of glibc t
 ./stage.sh
 ```
 which rebuids libegads.so to resolve indirect OpenCASCADE libraries.
+It also stages the OpenCASCADE headers that match `lib/libTK*` in `include/opencascade`;
+CMake exposes them, with `lib/` as the link directory, as the `opencascade` target.
 Commit new, removed, and modfied files.
 
 Create an annotated tag for use in compute FetchContent

@@ -40,4 +40,5 @@ export RPATH=-Wl,-rpath='$$ORIGIN:$$ORIGIN/../lib',--disable-new-dtags
 
 cp ${esp}/EngSketchPad/lib/* lib
 cp -r ${esp}/EngSketchPad/include include
+cp -r ${esp}/OpenCASCADE-*/include/opencascade include/opencascade
 cp -r ${esp}/EngSketchPad/udc udc
