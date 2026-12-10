@@ -20,7 +20,7 @@ cp ${esp}/OpenCASCADE-*/lib/lib* lib
 
 export ESP_ROOT=${PWD}/ESP/EngSketchPad
 export ESP_ARCH=LINUX64
-export CASREV=7.8
+export CASREV=8.0
 export CASROOT=${PWD}/ESP/OpenCASCADE-${CASREV}.1
 
 export RPATH=-Wl,-rpath='$$ORIGIN:$$ORIGIN/../lib',--disable-new-dtags
