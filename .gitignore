@@ -6,3 +6,6 @@ lib/*.a
 # Downloaded ESP source
 ESP/
 ESP*.tgz
+
+# Staged by stage.sh from the ESP download
+include/opencascade/

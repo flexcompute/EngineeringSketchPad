@@ -4,7 +4,7 @@ set -e # exit on first error
 set -u # Treat unset variables as error
 set -x # echo commands
 
-version=${1:-129}
+version=${1:-130}
 tar=ESP${version}-linux-x86_64.tgz
 
 # A given ESP version lives in exactly ONE of PreBuilts/ or archive/: MIT moves
@@ -21,10 +21,10 @@ mit_curl() {
        --retry 5 --retry-delay 5 --retry-connrefused "$@"
 }
 
-if mit_curl --silent --head --max-time 120 "$prebuilts_url" > /dev/null; then
+if mit_curl --silent --show-error --head --max-time 120 "$prebuilts_url" > /dev/null; then
   url=$prebuilts_url
   echo "Found ESP${version} in PreBuilts"
-elif mit_curl --silent --head --max-time 120 "$archive_url" > /dev/null; then
+elif mit_curl --silent --show-error --head --max-time 120 "$archive_url" > /dev/null; then
   url=$archive_url
   echo "Not in PreBuilts (expected); found ESP${version} in archive"
 else

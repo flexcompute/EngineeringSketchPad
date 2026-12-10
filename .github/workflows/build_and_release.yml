@@ -18,7 +18,9 @@ jobs:
     steps:
       - name: Install system dependencies
         run: |
-          yum install -y git curl make gcc gcc-c++ patch
+          yum update -y ca-certificates
+          yum install -y epel-release
+          yum install -y git curl make gcc gcc-c++ patch patchelf
           curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.rpm.sh | bash
           yum install -y git-lfs
           git lfs install

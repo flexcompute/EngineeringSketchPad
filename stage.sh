@@ -17,10 +17,12 @@ cp -r ${esp}/EngSketchPad/pyESP/pyOCSM pyESP
 
 mkdir -p lib
 cp ${esp}/OpenCASCADE-*/lib/lib* lib
+# MIT ships libTK* without a search path; give them libegads' so their own dependencies resolve.
+patchelf --force-rpath --set-rpath '$ORIGIN:$ORIGIN/../lib' lib/libTK*.so*
 
 export ESP_ROOT=${PWD}/ESP/EngSketchPad
 export ESP_ARCH=LINUX64
-export CASREV=7.8
+export CASREV=8.0
 export CASROOT=${PWD}/ESP/OpenCASCADE-${CASREV}.1
 
 export RPATH=-Wl,-rpath='$$ORIGIN:$$ORIGIN/../lib',--disable-new-dtags
@@ -40,4 +42,5 @@ export RPATH=-Wl,-rpath='$$ORIGIN:$$ORIGIN/../lib',--disable-new-dtags
 
 cp ${esp}/EngSketchPad/lib/* lib
 cp -r ${esp}/EngSketchPad/include include
+cp -r ${esp}/OpenCASCADE-*/include/opencascade include/opencascade
 cp -r ${esp}/EngSketchPad/udc udc
