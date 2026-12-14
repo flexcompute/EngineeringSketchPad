@@ -19,7 +19,7 @@ jobs:
       - name: Install system dependencies
         run: |
           yum update -y ca-certificates
-          yum install -y git curl make gcc gcc-c++ patch
+          yum install -y git curl make gcc gcc-c++ patch cmake
           curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.rpm.sh | bash
           yum install -y git-lfs
           git lfs install
@@ -40,6 +40,13 @@ jobs:
 
       - name: Run stage.sh
         run: bash stage.sh
+
+      # readelf and ldd can pass on libraries that crash when loaded, so run a program against them.
+      - name: Check the staged libraries load
+        run: |
+          cmake -S . -B verify
+          cmake --build verify --target verifyInclude
+          env -i verify/test/verifyInclude
 
       - name: Generate source checksums
         run: |
