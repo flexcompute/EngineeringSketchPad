@@ -7,6 +7,11 @@ on:
         description: 'Tag name to create (e.g. 1.28.5)'
         required: true
         type: string
+      prerelease:
+        description: 'Mark as a prerelease (test builds); a prerelease never becomes Latest'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build-and-release:
@@ -71,6 +76,7 @@ jobs:
           tag_name: ${{ inputs.tag }}
           name: ${{ inputs.tag }}
           target_commitish: ${{ github.sha }}
+          prerelease: ${{ inputs.prerelease }}
           files: |
             ${{ github.event.repository.name }}-${{ inputs.tag }}.tar.gz
             source_checksums_with_patches.csv

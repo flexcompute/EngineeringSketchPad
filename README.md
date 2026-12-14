@@ -15,7 +15,9 @@ Compute fetches ESP as a release tarball from this repository. Built libraries a
    ```
    gh workflow run build_and_release.yml --ref <branch> -f tag=<tag>
    ```
-   It builds in the `nvidia/cuda:12.4.1-devel-rockylinux8` container, whose glibc 2.28 is old enough for our deployments, and publishes `EngineeringSketchPad-<tag>.tar.gz` and `source_checksums_with_patches.csv` as release assets.
+   For a test build, use a tag such as `1.30.0-test4` and add `-f prerelease=true`, so the release does not become Latest. Leave it off for the final release.
+
+   The workflow builds in the `nvidia/cuda:12.4.1-devel-rockylinux8` container, whose glibc 2.28 is old enough for our deployments, and publishes `EngineeringSketchPad-<tag>.tar.gz` and `source_checksums_with_patches.csv` as release assets.
 5. In compute, set the `egads` URL and `URL_HASH SHA256` in `src/cmake/ComputeDependencies.cmake` to the new tarball (`sha256sum EngineeringSketchPad-<tag>.tar.gz`).
 
 ## Library search path
