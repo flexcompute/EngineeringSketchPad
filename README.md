@@ -24,11 +24,6 @@ MIT ships `libTK*` with no RPATH or RUNPATH, so they find each other only throug
 
 Do not rewrite `libTK*` with `patchelf`. In release `1.30.0-test2`, EPEL 8's `patchelf` 0.12 corrupted them: every program that loaded them crashed at startup, while `readelf` and `ldd` showed nothing wrong.
 
-## ESP testbed in compute
+## Testing in compute
 
-`src/testbed/esp/` in compute runs `geometryConversionPipeline` on the `.csm`, `.step` and `.egads` inputs listed in `golden/index.json`. It compares body, face and edge indices, bounding boxes, areas and arc lengths against the checked-in results in `golden/`. The required check `flow360-esp-testbed` runs it when a pull request changes the `egads` pin or a file under `src/testbed/esp/`. If a new ESP version changes these values on purpose, regenerate the results with `src/testbed/esp/scripts/regenerate_golden.sh` and commit them with the new pin. `src/testbed/esp/README.md` has the details.
-
-Two conditions stop the testbed:
-
-- A draft pull request: `required-check.yml` skips all scoped checks.
-- A tag that is not three numbers, such as `1.30.0-test3`: `repository_tests.compute.esp_testbed` cannot read the version from the pin, so the testbed fails at its version step. Pin a tag such as `1.30.0` before marking the compute pull request ready.
+A pull request in compute that changes the ESP pin runs compute's ESP testbed. `src/testbed/esp/README.md` in compute describes it and how to update its expected results.
