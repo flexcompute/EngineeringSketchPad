@@ -110,7 +110,7 @@
 +      }
 +    }
 +
-+    for (int ibody = 0; ibody < mshape->nbody-1; ibody++) {
++    for (int ibody = 0; ibody < mshape->nbody;   ibody++) {
 +      if (hit[ibody] == -1) continue;
 +      EG_attriInstDup(mshape->bodies[hit[ibody]], mshape->bodies[ibody]);
 +      i = hit[ibody] + 1;
