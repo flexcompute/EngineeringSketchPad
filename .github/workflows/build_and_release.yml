@@ -25,9 +25,9 @@ jobs:
       - name: Install system dependencies
         run: |
           yum update -y ca-certificates
-          yum install -y git curl make gcc gcc-c++ patch cmake python3
+          yum install -y git curl make gcc gcc-c++ patch cmake python3.11 python3.11-pip
           echo 'patchelf==0.19.3.0 --hash=sha256:1668a30fcc414debbb1604cd0a361b2f28a33a0ff6e74a74bc71766ee746e21f' > /tmp/patchelf.txt
-          pip3 install --only-binary :all: --require-hashes -r /tmp/patchelf.txt
+          python3.11 -m pip install --only-binary :all: --require-hashes -r /tmp/patchelf.txt
           curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.rpm.sh | bash
           yum install -y git-lfs
           git lfs install
