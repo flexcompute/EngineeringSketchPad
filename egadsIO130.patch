@@ -1,0 +1,124 @@
+--- ESP/EngSketchPad/src/EGADS/src/egadsIO.cpp
++++ ESP/EngSketchPad/src/EGADS/src/egadsIO.cpp
+@@ -132,7 +132,7 @@
+ #endif
+ 
+ 
+-//#define INTERIM
++#define INTERIM
+ 
+ #define UVTOL    1.e-4
+ 
+@@ -589,6 +589,76 @@
+ }
+ 
+ 
++static void
++EG_attriInstDup(const egObject *src, egObject *dst)
++{
++  int      i, nents;
++  egObject *aobj, *dobj;
++  
++  egadsBody *pbods = (egadsBody *) src->blind;
++  egadsBody *pbodd = (egadsBody *) dst->blind;
++  if ((pbods->nodes.map.Extent()  != pbodd->nodes.map.Extent()) ||
++      (pbods->edges.map.Extent()  != pbodd->edges.map.Extent()) ||
++      (pbods->loops.map.Extent()  != pbodd->loops.map.Extent()) ||
++      (pbods->faces.map.Extent()  != pbodd->faces.map.Extent()) ||
++      (pbods->shells.map.Extent() != pbodd->shells.map.Extent())) {
++    printf(" EGADS Warning: Instance with Topo mismatch (EG_attriInstDup)!\n");
++    printf("                Shells = %d %d\n", pbods->shells.map.Extent(),
++           pbodd->shells.map.Extent());
++    printf("                Faces  = %d %d\n", pbods->faces.map.Extent(),
++           pbodd->faces.map.Extent());
++    printf("                Loops  = %d %d\n", pbods->loops.map.Extent(),
++           pbodd->loops.map.Extent());
++    printf("                Edges  = %d %d\n", pbods->edges.map.Extent(),
++           pbodd->edges.map.Extent());
++    printf("                Nodes  = %d %d\n", pbods->nodes.map.Extent(),
++           pbodd->nodes.map.Extent());
++    return;
++  }
++  
++  EG_attributeDup(src, dst);
++  nents = pbods->shells.map.Extent();
++  for (i = 0; i < nents; i++) {
++    aobj = pbods->shells.objs[i];
++    if (aobj->attrs == NULL) continue;
++    dobj = pbodd->shells.objs[i];
++    EG_attributeDup(aobj, dobj);
++  }
++  
++  nents = pbods->faces.map.Extent();
++  for (i = 0; i < nents; i++) {
++    aobj = pbods->faces.objs[i];
++    if (aobj->attrs == NULL) continue;
++    dobj = pbodd->faces.objs[i];
++    EG_attributeDup(aobj, dobj);
++  }
++  
++  nents = pbods->loops.map.Extent();
++  for (i = 0; i < nents; i++) {
++    aobj = pbods->loops.objs[i];
++    if (aobj->attrs == NULL) continue;
++    dobj = pbodd->loops.objs[i];
++    EG_attributeDup(aobj, dobj);
++  }
++  
++  nents = pbods->edges.map.Extent();
++  for (i = 0; i < nents; i++) {
++    aobj = pbods->edges.objs[i];
++    if (aobj->attrs == NULL) continue;
++    dobj = pbodd->edges.objs[i];
++    EG_attributeDup(aobj, dobj);
++  }
++  
++  nents = pbods->nodes.map.Extent();
++  for (i = 0; i < nents; i++) {
++    aobj = pbods->nodes.objs[i];
++    if (aobj->attrs == NULL) continue;
++    dobj = pbodd->nodes.objs[i];
++    EG_attributeDup(aobj, dobj);
++  }
++}
++
++
+ int
+ EG_attriBodyDup(const egObject *src, egObject *dst)
+ {
+@@ -3185,6 +3255,35 @@
+       shapeData.AddShapeColor(pbody->shells);
+     }
+   }
++  /* deal with assemblies and attributes */
++  if (((shapeData.LabelExtent() > 0) || (shapeData.ColorExtent() > 0)) &&
++      (mshape->nbody > 1)) {
++    int *hit = new int[mshape->nbody];
++    for (int ibody = 0; ibody < mshape->nbody;   ibody++) hit[ibody] = -1;
++    for (int ibody = 0; ibody < mshape->nbody-1; ibody++) {
++      if (hit[ibody] != -1) continue;
++      egObject  *pobj  = mshape->bodies[ibody];
++      egadsBody *pbody = (egadsBody *) pobj->blind;
++      for (i = ibody+1; i < mshape->nbody; i++) {
++        egObject  *pobjo = mshape->bodies[i];
++        egadsBody *pbodo = (egadsBody *) pobjo->blind;
++        if (pbody->shape.IsPartner(pbodo->shape)) {
++          printf(" EGADS Info: Body %d is an instance of Body %d\n",
++                 i+1, ibody+1);
++          hit[i] = ibody;
++        }
++      }
++    }
++
++    for (int ibody = 0; ibody < mshape->nbody-1; ibody++) {
++      if (hit[ibody] == -1) continue;
++      EG_attriInstDup(mshape->bodies[hit[ibody]], mshape->bodies[ibody]);
++      i = hit[ibody] + 1;
++      EG_attributeAdd(mshape->bodies[ibody], ".InstanceOf", ATTRINT, 1,
++                      &i, NULL, NULL);
++    }
++    delete [] hit;
++  }
+ 
+   if (invalid != NULL) EG_free(invalid);
+   if (egads != 1) return EGADS_SUCCESS;
