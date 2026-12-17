@@ -19,7 +19,8 @@ mkdir -p lib
 cp ${esp}/OpenCASCADE-*/lib/lib* lib
 # MIT ships libTK* without a search path; give them libegads' so their own dependencies resolve.
 # patchelf 0.12 (EPEL 8) and 0.18 (Ubuntu 24.04) corrupt MIT's 8.0.1 libTK*; 0.19.3 does not.
-[[ "$(patchelf --version)" == "patchelf 0.19.3" ]] || { echo "stage.sh needs patchelf 0.19.3" >&2; exit 1; }
+patchelf_version=$(patchelf --version 2>/dev/null | awk '{print $2}')
+printf '0.19\n%s\n' "${patchelf_version:-0}" | sort -V -C || { echo "stage.sh needs patchelf 0.19 or newer" >&2; exit 1; }
 patchelf --force-rpath --set-rpath '$ORIGIN:$ORIGIN/../lib' lib/libTK*.so*
 
 export ESP_ROOT=${PWD}/ESP/EngSketchPad
