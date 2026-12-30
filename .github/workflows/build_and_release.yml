@@ -7,18 +7,27 @@ on:
         description: 'Tag name to create (e.g. 1.28.5)'
         required: true
         type: string
+      prerelease:
+        description: 'Mark as a prerelease (test builds); a prerelease never becomes Latest'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
     container:
+      # Rocky Linux 8's glibc 2.28 is old enough for our deployments.
       image: nvidia/cuda:12.4.1-devel-rockylinux8
     permissions:
       contents: write
     steps:
       - name: Install system dependencies
         run: |
-          yum install -y git curl make gcc gcc-c++ patch
+          yum update -y ca-certificates
+          yum install -y git curl make gcc gcc-c++ patch cmake python3.11 python3.11-pip
+          echo 'patchelf==0.19.3.0 --hash=sha256:1668a30fcc414debbb1604cd0a361b2f28a33a0ff6e74a74bc71766ee746e21f' > /tmp/patchelf.txt
+          python3.11 -m pip install --only-binary :all: --require-hashes -r /tmp/patchelf.txt
           curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.rpm.sh | bash
           yum install -y git-lfs
           git lfs install
@@ -39,6 +48,13 @@ jobs:
 
       - name: Run stage.sh
         run: bash stage.sh
+
+      # readelf and ldd can pass on libraries that crash when loaded, so run a program against them.
+      - name: Check the staged libraries load
+        run: |
+          cmake -S . -B verify
+          cmake --build verify --target verifyInclude
+          env -i verify/test/verifyInclude
 
       - name: Generate source checksums
         run: |
@@ -63,6 +79,7 @@ jobs:
           tag_name: ${{ inputs.tag }}
           name: ${{ inputs.tag }}
           target_commitish: ${{ github.sha }}
+          prerelease: ${{ inputs.prerelease }}
           files: |
             ${{ github.event.repository.name }}-${{ inputs.tag }}.tar.gz
             source_checksums_with_patches.csv

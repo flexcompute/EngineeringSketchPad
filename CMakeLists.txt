@@ -18,6 +18,15 @@ set_property(TARGET egads PROPERTY IMPORTED_NO_SONAME TRUE) # strip path from IM
 set_property(TARGET egads PROPERTY CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 set_property(TARGET egads PROPERTY INSTALL_RPATH "$ORIGIN:$ORIGIN/../lib:${CMAKE_CURRENT_SOURCE_DIR}/lib")
 
+# OpenCASCADE headers matching the libTK* in lib/; consumers name the toolkits they link.
+add_library(opencascade INTERFACE)
+target_include_directories(opencascade SYSTEM
+  INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include/opencascade"
+)
+target_link_directories(opencascade
+  INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/lib"
+)
+
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lib/ DESTINATION lib)
 # ESP_ROOT correctness verified with egadsErrors.h
 install(FILES

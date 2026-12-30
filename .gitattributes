@@ -1,0 +1,2 @@
+# Patches must match MIT's sources byte for byte, trailing spaces and CRLF included.
+*.patch -text -whitespace
