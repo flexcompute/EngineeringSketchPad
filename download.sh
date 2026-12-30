@@ -50,6 +50,7 @@ if [ "$version" = "129" ]; then
   patch -p0 < egadsTopoOuterShell129.patch
 fi
 if [ "$version" = "130" ]; then
-  echo "Patching ESP130: copy attributes and colors to instanced STEP bodies (FXC-15120)"
+  echo "Patching ESP130: copy attributes and colors to instanced STEP bodies (FXC-15120), keep face attributes in EG_sewFaces (FXC-15285)"
   patch -p0 < egadsIO130.patch
+  patch -p0 < egadsTopo130.patch
 fi

@@ -1,0 +1,248 @@
+--- ESP/EngSketchPad/src/EGADS/src/egadsTopo.cpp
++++ ESP/EngSketchPad/src/EGADS/src/egadsTopo.cpp
+@@ -7931,6 +7931,11 @@
+     height = sqrt( (data[3]-data[0])*(data[3]-data[0]) +
+                    (data[4]-data[1])*(data[4]-data[1]) +
+                    (data[5]-data[2])*(data[5]-data[2]) );
++    if (height <= OCCPREC) {
++      if (outLevel > 0)
++        printf(" EGADS Error: Cone height <= 0.0 (EG_makeSolidBody)!\n");
++      return EGADS_CONSTERR;
++    }
+     solid = (TopoDS_Solid)
+             BRepPrimAPI_MakeCone(gp_Ax2(gp_Pnt(data[0], data[1], data[2]),
+                                  gp_Dir(data[3]-data[0], data[4]-data[1],
+@@ -7952,6 +7957,11 @@
+     height = sqrt( (data[3]-data[0])*(data[3]-data[0]) +
+                    (data[4]-data[1])*(data[4]-data[1]) +
+                    (data[5]-data[2])*(data[5]-data[2]) );
++    if (height <= OCCPREC) {
++      if (outLevel > 0)
++        printf(" EGADS Error: Cylinder height <= 0.0 (EG_makeSolidBody)!\n");
++      return EGADS_CONSTERR;
++    }
+     solid = (TopoDS_Solid)
+             BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(data[0], data[1], data[2]),
+                                      gp_Dir(data[3]-data[0], data[4]-data[1],
+@@ -10669,10 +10679,10 @@
+   }
+   if (toler > tol) tol = toler;
+ 
++  // sew it!
+   bool          flag = false;
+   if (opt == 1) flag = true;
+-  BRepBuilderAPI_Sewing sew(tol, true, true, true,
+-                            flag);
++  BRepBuilderAPI_Sewing sew(tol, true, true, true, flag);
+   for (i = 0; i < nobj; i++) {
+     TopoDS_Shape shape;
+     if (objs[i]->oclass == BODY) {
+@@ -10711,18 +10721,17 @@
+     }
+   }
+ 
+-  // map the faces & check orientation for non-manifold results
++  // preserve orientation
+   TopTools_IndexedMapOfShape smap;
+   TopExp::MapShapes(sewShape, TopAbs_FACE, smap);
+-  amap = NULL;
+   n    = smap.Extent();
+   if (n > 0) {
+-    amap = (int *) EG_alloc(3*n*sizeof(int));
+-    if (amap == NULL) {
+-      printf(" EGADS Warning: Allocation for %d fMap (EG_sewFaces)!\n", n);
++    int *flip = (int *) EG_alloc(n*sizeof(int));
++    if (flip == NULL) {
++      printf(" EGADS Warning: Allocation for %d flip (EG_sewFaces)!\n", n);
+     } else {
+-      int *flip = &amap[2*n];
+-      for (j = 0; j < 3*n; j++) amap[j] = 0;
++      int cnt = 0;
++      for (j = 0; j < n; j++) flip[j] = 0;
+       for (i = 0; i < nobj; i++) {
+         if (objs[i]->oclass == BODY) {
+           egadsBody *pbodf = (egadsBody *) objs[i]->blind;
+@@ -10732,12 +10741,11 @@
+                      TopoDS::Face(sew.ModifiedSubShape(pbodf->faces.map(j+1)));
+             k = smap.FindIndex(faci) - 1;
+             if (k < 0) continue;
+-            amap[2*k]   = i+1;
+-            amap[2*k+1] = j+1;
+-            if (opt == 1) {
+ /*            printf(" OR %d = %d   %d %d\n", k+1, objs[i]->mtype,
+                      faci.Orientation(), smap(k+1).Orientation());  */
+-              if (faci.Orientation() != smap(k+1).Orientation()) flip[k] = 1;
++            if (faci.Orientation() != smap(k+1).Orientation()) {
++              flip[k] = 1;
++              cnt++;
+             }
+           }
+         } else if (objs[i]->oclass == SHELL) {
+@@ -10748,12 +10756,11 @@
+             TopoDS_Face faci = TopoDS::Face(sew.ModifiedSubShape(pfacf->face));
+             k = smap.FindIndex(faci) - 1;
+             if (k < 0) continue;
+-            amap[2*k]   = i+1;
+-            amap[2*k+1] = j+1;
+-            if (opt == 1) {
+ /*            printf(" OR %d = %d   %d %d\n", k+1, objs[i]->mtype,
+                      faci.Orientation(), smap(k+1).Orientation());  */
+-              if (faci.Orientation() != smap(k+1).Orientation()) flip[k] = 1;
++            if (faci.Orientation() != smap(k+1).Orientation()) {
++              flip[k] = 1;
++              cnt++;
+             }
+           }
+         } else {
+@@ -10761,48 +10768,89 @@
+           TopoDS_Face faci = TopoDS::Face(sew.Modified(pface->face));
+           k = smap.FindIndex(faci) - 1;
+           if (k < 0) continue;
+-          amap[2*k]   = i+1;
+-          amap[2*k+1] = 1;
+-          if (opt == 1) {
+ /*          printf(" OR %d = %d   %d %d\n", k+1, objs[i]->mtype,
+                    faci.Orientation(), smap(k+1).Orientation());  */
+-            if (faci.Orientation() != smap(k+1).Orientation()) flip[k] = 1;
++          if (faci.Orientation() != smap(k+1).Orientation()) {
++            flip[k] = 1;
++            cnt++;
+           }
+         }
+       }
+ 
+-      // reorient flipped faces (non-manifold)
+-      if (opt == 1) {
+-        int cnt = 0;
+-        for (k = 0; k < n; k++) if (flip[k] == 1) cnt++;
+-        if (cnt != 0) {
+-          BRepTools_ReShape reshape;
+-          for (k = 0; k < n; k++)
+-            if (flip[k] == 1)
+-              reshape.Replace(smap(k+1), smap(k+1).Reversed());
+-          TopoDS_Shape newShape = reshape.Apply(sewShape, TopAbs_FACE);
+-          BRepCheck_Analyzer fCheck(newShape);
+-          if (!fCheck.IsValid()) {
+-            Handle(ShapeFix_Shape) sfs = new ShapeFix_Shape(newShape);
+-            // Do not allow changing the orientation of faces
+-            sfs->FixShellTool()->FixOrientationMode() = false;
+-            sfs->Perform();
+-            TopoDS_Shape fixedShape = sfs->Shape();
+-            if (fixedShape.IsNull()) {
+-              printf(" EGADS Warning: reshaped Sew is Invalid!\n");
++      // reorient flipped faces
++      if (cnt != 0) {
++        BRepTools_ReShape reshape;
++        for (k = 0; k < n; k++)
++          if (flip[k] == 1)
++            reshape.Replace(smap(k+1), smap(k+1).Reversed());
++        TopoDS_Shape newShape = reshape.Apply(sewShape, TopAbs_FACE);
++        BRepCheck_Analyzer fCheck(newShape);
++        if (!fCheck.IsValid()) {
++          Handle(ShapeFix_Shape) sfs = new ShapeFix_Shape(newShape);
++          // Do not allow changing the orientation of faces
++          sfs->FixShellTool()->FixOrientationMode() = false;
++          sfs->Perform();
++          TopoDS_Shape fixedShape = sfs->Shape();
++          if (fixedShape.IsNull()) {
++            printf(" EGADS Warning: reshaped Sew is Invalid!\n");
++          } else {
++            BRepCheck_Analyzer sfCheck(fixedShape);
++            if (!sfCheck.IsValid()) {
++              printf(" EGADS Warning: Reshaped Sew is InValid!\n");
+             } else {
+-              BRepCheck_Analyzer sfCheck(fixedShape);
+-              if (!sfCheck.IsValid()) {
+-                printf(" EGADS Warning: Reshaped Sew is InValid!\n");
+-              } else {
+-                newShape = fixedShape;
+-              }
++              newShape = fixedShape;
+             }
+           }
+-          sewShape = newShape;
+         }
++        sewShape = newShape;
++        smap.Clear(); // MapShapes does not clear the map
++        TopExp::MapShapes(sewShape, TopAbs_FACE, smap);
++        n    = smap.Extent();
+       }
++      EG_free(flip);
++    }
++  }
+ 
++  // map the faces
++  amap = NULL;
++  if (n > 0) {
++    amap = (int *) EG_alloc(2*n*sizeof(int));
++    if (amap == NULL) {
++      printf(" EGADS Warning: Allocation for %d fMap (EG_sewFaces)!\n", n);
++    } else {
++      for (j = 0; j < 2*n; j++) amap[j] = 0;
++      for (i = 0; i < nobj; i++) {
++        if (objs[i]->oclass == BODY) {
++          egadsBody *pbodf = (egadsBody *) objs[i]->blind;
++          int nface = pbodf->faces.map.Extent();
++          for (j = 0; j < nface; j++) {
++            TopoDS_Face faci =
++                     TopoDS::Face(sew.ModifiedSubShape(pbodf->faces.map(j+1)));
++            k = smap.FindIndex(faci) - 1;
++            if (k < 0) continue;
++            amap[2*k]   = i+1;
++            amap[2*k+1] = j+1;
++          }
++        } else if (objs[i]->oclass == SHELL) {
++          egadsShell *pshelf = (egadsShell *) objs[i]->blind;
++          for (j = 0; j < pshelf->nfaces; j++) {
++            egadsFace *pfacf = (egadsFace *) pshelf->faces[j]->blind;
++            if (pfacf == NULL) continue;
++            TopoDS_Face faci = TopoDS::Face(sew.ModifiedSubShape(pfacf->face));
++            k = smap.FindIndex(faci) - 1;
++            if (k < 0) continue;
++            amap[2*k]   = i+1;
++            amap[2*k+1] = j+1;
++          }
++        } else {
++          egadsFace *pface = (egadsFace *) objs[i]->blind;
++          TopoDS_Face faci = TopoDS::Face(sew.Modified(pface->face));
++          k = smap.FindIndex(faci) - 1;
++          if (k < 0) continue;
++          amap[2*k]   = i+1;
++          amap[2*k+1] = 1;
++        }
++      }
+     }
+   }
+ 
+@@ -10825,7 +10873,6 @@
+     } else {
+       try {
+         OrientClosedSolid(solid);
+-
+      /* BRepGProp    BProps;
+         GProp_GProps VProps;
+         BProps.VolumeProperties(solid, VProps);
+@@ -10978,14 +11025,12 @@
+ 
+   // set the attributes
+   if (amap != NULL) {
+-    TopTools_IndexedMapOfShape mmap;
+-    TopExp::MapShapes(sewShape, TopAbs_FACE, mmap);
+     for (i = 0; i < nBody; i++) {
+       egObject  *pobj  = mshape->bodies[i];
+       egadsBody *pbody = (egadsBody *) pobj->blind;
+       for (j = 0; j < pbody->faces.map.Extent(); j++) {
+         TopoDS_Face facb = TopoDS::Face(pbody->faces.map(j+1));
+-        int index = mmap.FindIndex(facb) - 1;
++        int index = smap.FindIndex(facb) - 1;
+         if (index < 0) continue;
+ //      printf(" body %d: face %d -> %d %d\n", i+1, j+1, index, amap[2*index]);
+         k     = amap[2*index+1] - 1;
+@@ -11009,7 +11054,6 @@
+ 
+   /* deal with extended attribution */
+   if (fullAttr == 1) {
+-
+     for (i = 0; i < nobj; i++) {
+       if (objs[i]->oclass == BODY) {
+         stat = EG_getBodyTopos(objs[i], NULL, EDGE, &no, &obs);
